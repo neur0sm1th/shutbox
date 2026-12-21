@@ -39,6 +39,7 @@ export interface HudView {
   canShut: boolean;
   /** True mid round, when the corner Menu button can offer to leave. */
   canLeave: boolean;
+  soundOn: boolean;
   /** A card over the board, or null while playing. */
   card: CardView | null;
 }
@@ -47,6 +48,7 @@ export interface HudHandlers {
   onRoll(count: 1 | 2): void;
   onShut(): void;
   onCard(action: CardAction): void;
+  onToggleSound(): void;
 }
 
 export interface Hud {
@@ -66,12 +68,13 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
   panel.append(turn, message, detail, actions);
 
   const leave = button("Menu", () => handlers.onCard("leave"), "corner");
+  const sound = button("", () => handlers.onToggleSound(), "corner right");
 
   const overlay = element("div", "end");
   const card = element("div", "end-card");
   overlay.append(card);
 
-  root.append(panel, leave, overlay);
+  root.append(panel, leave, sound, overlay);
 
   return {
     update(view) {
@@ -85,6 +88,9 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
       shut.hidden = !(playing && !view.rolling);
       shut.disabled = !view.canShut;
       leave.hidden = !(view.canLeave && view.card === null);
+      sound.textContent = view.soundOn ? "Sound on" : "Sound off";
+      sound.setAttribute("aria-pressed", String(view.soundOn));
+      sound.classList.toggle("off", !view.soundOn);
 
       overlay.classList.toggle("visible", view.card !== null);
       if (view.card) renderCard(card, view.card, handlers.onCard);

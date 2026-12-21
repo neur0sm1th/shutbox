@@ -1,6 +1,7 @@
 // Connects the rules engine (ADR-0003) to the board and the controls, and runs the
 // menus: solo play, or pass and play on one phone (src/match.ts).
 // The rules decide what's legal; this file keeps the round, the selection, and the match.
+import type { Sound } from "./audio/sound";
 import { rollDice } from "./dice";
 import {
   MAX_PLAYERS,
@@ -28,6 +29,7 @@ import {
   type RoundState,
 } from "./rules";
 import type { Board, TileView } from "./scene/board";
+import { rollSeconds } from "./scene/dice3d";
 import type { ScoreResult, ScoreStore } from "./scores";
 import type { CardAction, CardView, Hud, HudView } from "./ui/hud";
 
@@ -49,6 +51,7 @@ export class Game {
     private readonly board: Board,
     private readonly hud: Hud,
     private readonly scores: ScoreStore,
+    private readonly sound: Sound,
   ) {
     board.onTileTap((tile) => this.toggle(tile));
     this.render();
@@ -62,9 +65,11 @@ export class Game {
     this.busy = true;
     this.selected.clear();
     this.render();
+    this.sound.rattle(rollSeconds(), dice.length);
     await this.board.tossDice(dice);
     this.state = applyRoll(this.state, dice);
     this.busy = false;
+    if (this.state.over) this.sound.roundOver();
     this.recordIfOver();
     this.render();
   }
@@ -74,6 +79,7 @@ export class Game {
     if (this.screen !== "play" || this.busy || state.over || state.roll === null) return;
     if (!state.openTiles.includes(tile)) return;
     if (!this.selected.delete(tile)) this.selected.add(tile);
+    this.sound.select();
     this.render();
   }
 
@@ -83,7 +89,14 @@ export class Game {
     if (!canShut(this.state, tiles)) return;
     this.state = shut(this.state, tiles);
     this.selected.clear();
+    this.sound.shut(tiles.length);
+    if (isBoxShut(this.state)) this.sound.shutTheBox();
     this.recordIfOver();
+    this.render();
+  }
+
+  toggleSound(): void {
+    this.sound.setEnabled(!this.sound.enabled);
     this.render();
   }
 
@@ -188,6 +201,7 @@ export class Game {
       canRollOneDie: canRollOneDie(state),
       canShut: canShut(state, selection),
       canLeave: this.screen === "play" && !this.busy && !state.over,
+      soundOn: this.sound.enabled,
       card: null,
     };
 

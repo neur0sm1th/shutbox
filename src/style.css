@@ -228,3 +228,14 @@ button.corner {
   color: var(--ink);
   border: 2px solid rgba(243, 230, 204, 0.3);
 }
+
+button.corner.right {
+  left: auto;
+  right: 12px;
+  z-index: 2;
+}
+
+button.corner.off {
+  color: var(--muted);
+  border-style: dashed;
+}

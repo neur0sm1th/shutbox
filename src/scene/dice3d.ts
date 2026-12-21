@@ -80,7 +80,7 @@ export class Dice {
     this.meshes.slice(values.length).forEach((mesh) => (mesh.visible = false));
 
     this.elapsed = 0;
-    this.duration = prefersReducedMotion() ? 0 : ROLL_SECONDS;
+    this.duration = rollSeconds();
     return new Promise((resolve) => {
       this.settle = resolve;
       this.tick(0);
@@ -116,6 +116,11 @@ export class Dice {
       settle();
     }
   }
+}
+
+/** How long a toss lasts: 0 when the phone asks for reduced motion. */
+export function rollSeconds(): number {
+  return prefersReducedMotion() ? 0 : ROLL_SECONDS;
 }
 
 function prefersReducedMotion(): boolean {
