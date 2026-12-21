@@ -1,6 +1,7 @@
 import "./style.css";
 import { Game } from "./game";
 import { DEFAULT_OPTIONS } from "./rules";
+import { bestScoreKey, browserStorage, createScoreStore } from "./scores";
 import { createBoard } from "./scene/board";
 import { createHud } from "./ui/hud";
 
@@ -13,4 +14,5 @@ const hud = createHud(document.body, {
   onShut: () => game?.shutSelected(),
   onPlayAgain: () => game?.playAgain(),
 });
-game = new Game(board, hud);
+const scores = createScoreStore(browserStorage(), bestScoreKey(DEFAULT_OPTIONS));
+game = new Game(board, hud, scores);

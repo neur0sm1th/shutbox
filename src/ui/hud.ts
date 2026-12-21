@@ -11,7 +11,7 @@ export interface HudView {
   rolling: boolean;
   canRollOneDie: boolean;
   canShut: boolean;
-  end: { title: string; score: number; note: string } | null;
+  end: { title: string; score: number; note: string; best: number | null; newBest: boolean } | null;
 }
 
 export interface HudHandlers {
@@ -40,8 +40,9 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
   const endTitle = element("h2", "end-title");
   const endScore = element("p", "end-score");
   const endNote = element("p", "end-note");
+  const endBest = element("p", "end-best");
   const playAgain = button("Play again", () => handlers.onPlayAgain());
-  card.append(endTitle, endScore, endNote, playAgain);
+  card.append(endTitle, endScore, endNote, endBest, playAgain);
   end.append(card);
 
   root.append(panel, end);
@@ -62,6 +63,9 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
         endTitle.textContent = view.end.title;
         endScore.textContent = `Score: ${view.end.score}`;
         endNote.textContent = view.end.note;
+        const { best, newBest } = view.end;
+        endBest.textContent = newBest ? "New best score!" : best === null ? "" : `Best: ${best}`;
+        endBest.classList.toggle("new", newBest);
       }
     },
   };

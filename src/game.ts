@@ -12,6 +12,7 @@ import {
   shut,
   type RoundState,
 } from "./rules";
+import type { ScoreResult, ScoreStore } from "./scores";
 import type { Board, TileView } from "./scene/board";
 import type { Hud, HudView } from "./ui/hud";
 
@@ -20,10 +21,13 @@ export class Game {
   private selected = new Set<number>();
   /** True while the dice are tumbling. */
   private busy = false;
+  /** The best score result for the round that just ended, once it's recorded. */
+  private result: ScoreResult | null = null;
 
   constructor(
     private readonly board: Board,
     private readonly hud: Hud,
+    private readonly scores: ScoreStore,
   ) {
     board.onTileTap((tile) => this.toggle(tile));
     this.render();
@@ -40,6 +44,7 @@ export class Game {
     await this.board.tossDice(dice);
     this.state = applyRoll(this.state, dice);
     this.busy = false;
+    this.recordIfOver();
     this.render();
   }
 
@@ -56,6 +61,7 @@ export class Game {
     if (!canShut(this.state, tiles)) return;
     this.state = shut(this.state, tiles);
     this.selected.clear();
+    this.recordIfOver();
     this.render();
   }
 
@@ -63,8 +69,13 @@ export class Game {
     if (this.busy) return;
     this.board.clearDice();
     this.state = newRound(this.state.options);
+    this.result = null;
     this.selected.clear();
     this.render();
+  }
+
+  private recordIfOver(): void {
+    if (this.state.over && this.result === null) this.result = this.scores.record(score(this.state));
   }
 
   private render(): void {
@@ -74,6 +85,10 @@ export class Game {
     }
     this.board.update(tiles);
     this.hud.update(this.view());
+  }
+
+  private bestLine(): { best: number | null; newBest: boolean } {
+    return { best: this.result?.best ?? this.scores.best(), newBest: this.result?.isNewBest ?? false };
   }
 
   private view(): HudView {
@@ -95,7 +110,7 @@ export class Game {
         ...base,
         message: "",
         detail: "",
-        end: { title: "Shut the box!", score: 0, note: "Every tile is down. That's an automatic win." },
+        end: { title: "Shut the box!", score: 0, note: "Every tile is down. That's an automatic win.", ...this.bestLine() },
       };
     }
 
@@ -105,7 +120,7 @@ export class Game {
         ...base,
         message: "",
         detail: "",
-        end: { title: "Round over", score: score(state), note: `No open tiles add up to ${total}.` },
+        end: { title: "Round over", score: score(state), note: `No open tiles add up to ${total}.`, ...this.bestLine() },
       };
     }
 
