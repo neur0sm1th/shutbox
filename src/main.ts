@@ -12,7 +12,7 @@ let game: Game | undefined;
 const hud = createHud(document.body, {
   onRoll: (count) => void game?.roll(count),
   onShut: () => game?.shutSelected(),
-  onPlayAgain: () => game?.playAgain(),
+  onCard: (action) => game?.onCard(action),
 });
 const scores = createScoreStore(browserStorage(), bestScoreKey(DEFAULT_OPTIONS));
 game = new Game(board, hud, scores);
