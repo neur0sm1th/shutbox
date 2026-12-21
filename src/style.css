@@ -44,34 +44,6 @@ canvas {
   pointer-events: auto;
 }
 
-.dice {
-  display: flex;
-  gap: 12px;
-}
-
-.die {
-  width: 56px;
-  height: 56px;
-  border-radius: 10px;
-  background: #fbf6ec;
-  color: #1b1410;
-  font-size: 30px;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
-}
-
-.die.empty {
-  background: transparent;
-  border: 2px dashed rgba(243, 230, 204, 0.3);
-  box-shadow: none;
-}
-
-.die[hidden] {
-  display: none;
-}
-
 .message {
   margin: 4px 0 0;
   font-size: 20px;

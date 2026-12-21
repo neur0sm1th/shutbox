@@ -2,6 +2,7 @@
 // ambient fill, a felt box, and numbered tiles that lift when selected and flip down when shut.
 import * as THREE from "three";
 import { TILE_SPACING, tileAtPoint } from "./columns";
+import { Dice } from "./dice3d";
 
 const TILE_WIDTH = 1;
 const TILE_HEIGHT = 1.6;
@@ -19,6 +20,10 @@ export interface Board {
   /** Sets where each tile should be; the board animates toward it. */
   update(tiles: ReadonlyMap<number, TileView>): void;
   onTileTap(handler: (tile: number) => void): void;
+  /** Tosses the 3D dice to land on these values. Resolves once they come to rest. */
+  tossDice(values: readonly number[]): Promise<void>;
+  /** Takes the dice off the board, for a new round. */
+  clearDice(): void;
 }
 
 interface Tile {
@@ -51,6 +56,7 @@ export function createBoard(container: HTMLElement, tileCount: number): Board {
 
   buildBox(scene);
   const tiles = buildTiles(scene, tileCount);
+  const dice = new Dice(scene);
   let tapHandler: ((tile: number) => void) | null = null;
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
@@ -91,7 +97,9 @@ export function createBoard(container: HTMLElement, tileCount: number): Board {
   const timer = new THREE.Timer();
   renderer.setAnimationLoop((time) => {
     timer.update(time);
-    const step = 1 - Math.exp(-timer.getDelta() * EASE_RATE);
+    const seconds = timer.getDelta();
+    dice.tick(seconds);
+    const step = 1 - Math.exp(-seconds * EASE_RATE);
     for (const tile of tiles) {
       tile.flip += (tile.target.flip - tile.flip) * step;
       tile.lift += (tile.target.lift - tile.lift) * step;
@@ -116,6 +124,12 @@ export function createBoard(container: HTMLElement, tileCount: number): Board {
     },
     onTileTap(handler) {
       tapHandler = handler;
+    },
+    tossDice(values) {
+      return dice.toss(values);
+    },
+    clearDice() {
+      dice.clear();
     },
   };
 }

@@ -9,7 +9,7 @@ const board = createBoard(app, DEFAULT_OPTIONS.tileCount);
 
 let game: Game | undefined;
 const hud = createHud(document.body, {
-  onRoll: (count) => game?.roll(count),
+  onRoll: (count) => void game?.roll(count),
   onShut: () => game?.shutSelected(),
   onPlayAgain: () => game?.playAgain(),
 });

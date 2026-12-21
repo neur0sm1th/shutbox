@@ -18,6 +18,8 @@ import type { Hud, HudView } from "./ui/hud";
 export class Game {
   private state: RoundState = newRound();
   private selected = new Set<number>();
+  /** True while the dice are tumbling. */
+  private busy = false;
 
   constructor(
     private readonly board: Board,
@@ -27,22 +29,29 @@ export class Game {
     this.render();
   }
 
-  roll(count: 1 | 2): void {
-    if (this.state.over || this.state.roll !== null) return;
+  async roll(count: 1 | 2): Promise<void> {
+    if (this.busy || this.state.over || this.state.roll !== null) return;
     if (count === 1 && !canRollOneDie(this.state)) return;
-    this.state = applyRoll(this.state, rollDice(count));
+    const dice = rollDice(count);
+    // The result is chosen first; the dice land on it, and only then is it revealed.
+    this.busy = true;
     this.selected.clear();
+    this.render();
+    await this.board.tossDice(dice);
+    this.state = applyRoll(this.state, dice);
+    this.busy = false;
     this.render();
   }
 
   toggle(tile: number): void {
     const { state } = this;
-    if (state.over || state.roll === null || !state.openTiles.includes(tile)) return;
+    if (this.busy || state.over || state.roll === null || !state.openTiles.includes(tile)) return;
     if (!this.selected.delete(tile)) this.selected.add(tile);
     this.render();
   }
 
   shutSelected(): void {
+    if (this.busy) return;
     const tiles = [...this.selected];
     if (!canShut(this.state, tiles)) return;
     this.state = shut(this.state, tiles);
@@ -51,6 +60,8 @@ export class Game {
   }
 
   playAgain(): void {
+    if (this.busy) return;
+    this.board.clearDice();
     this.state = newRound(this.state.options);
     this.selected.clear();
     this.render();
@@ -69,11 +80,15 @@ export class Game {
     const { state } = this;
     const selection = [...this.selected];
     const base = {
-      dice: state.roll,
+      busy: false,
       rolling: state.roll === null,
       canRollOneDie: canRollOneDie(state),
       canShut: canShut(state, selection),
     };
+
+    if (this.busy) {
+      return { ...base, busy: true, canShut: false, message: "Rolling…", detail: "", end: null };
+    }
 
     if (isBoxShut(state)) {
       return {

@@ -1,11 +1,12 @@
-// The controls under the board: dice, a message, and the action buttons,
+// The controls under the board: a message and the action buttons,
 // plus the end of round card, which fades in over the board.
+// The dice themselves are 3D, on the board.
 
 export interface HudView {
   message: string;
   detail: string;
-  /** Dice of the current or last roll, or null before the first roll. */
-  dice: readonly number[] | null;
+  /** True while the dice are tumbling: every button hides until they land. */
+  busy: boolean;
   /** True while waiting for a roll. */
   rolling: boolean;
   canRollOneDie: boolean;
@@ -25,9 +26,6 @@ export interface Hud {
 
 export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
   const panel = element("div", "hud");
-  const dice = element("div", "dice");
-  const dieFaces = [element("div", "die"), element("div", "die")];
-  dice.append(...dieFaces);
   const message = element("p", "message");
   const detail = element("p", "detail");
   const actions = element("div", "actions");
@@ -35,7 +33,7 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
   const rollOne = button("Roll one die", () => handlers.onRoll(1), "secondary");
   const shut = button("Shut", () => handlers.onShut());
   actions.append(rollTwo, rollOne, shut);
-  panel.append(dice, message, detail, actions);
+  panel.append(message, detail, actions);
 
   const end = element("div", "end");
   const card = element("div", "end-card");
@@ -50,22 +48,16 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
 
   return {
     update(view) {
-      dieFaces.forEach((face, i) => {
-        const value = view.dice?.[i];
-        face.textContent = value === undefined ? "" : String(value);
-        face.hidden = view.dice !== null && value === undefined;
-        face.classList.toggle("empty", value === undefined);
-      });
       message.textContent = view.message;
       detail.textContent = view.detail;
 
-      const playing = view.end === null;
+      const playing = view.end === null && !view.busy;
       rollTwo.hidden = !(playing && view.rolling);
       rollOne.hidden = !(playing && view.rolling && view.canRollOneDie);
       shut.hidden = !(playing && !view.rolling);
       shut.disabled = !view.canShut;
 
-      end.classList.toggle("visible", !playing);
+      end.classList.toggle("visible", view.end !== null);
       if (view.end) {
         endTitle.textContent = view.end.title;
         endScore.textContent = `Score: ${view.end.score}`;
