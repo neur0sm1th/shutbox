@@ -1,11 +1,11 @@
 // The 3D board (ADR-0001): one orthographic camera, one directional light with a little
 // ambient fill, a felt box, and numbered tiles that lift when selected and flip down when shut.
 import * as THREE from "three";
+import { TILE_SPACING, tileAtPoint } from "./columns";
 
 const TILE_WIDTH = 1;
 const TILE_HEIGHT = 1.6;
 const TILE_DEPTH = 0.2;
-const TILE_SPACING = 1.15;
 const TILE_Z = -2.6;
 const VIEW_WIDTH = 12; // world units across, in portrait
 const EASE_RATE = 14; // higher is snappier
@@ -51,11 +51,11 @@ export function createBoard(container: HTMLElement, tileCount: number): Board {
 
   buildBox(scene);
   const tiles = buildTiles(scene, tileCount);
-  const meshes = tiles.map((tile) => tile.mesh);
-
   let tapHandler: ((tile: number) => void) | null = null;
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
+  const felt = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const hit = new THREE.Vector3();
 
   renderer.domElement.addEventListener("pointerdown", (event) => {
     if (!tapHandler) return;
@@ -63,8 +63,10 @@ export function createBoard(container: HTMLElement, tileCount: number): Board {
     pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObjects(meshes, false)[0];
-    if (hit) tapHandler(hit.object.userData.tile as number);
+    // Tap targets are whole columns: find where the tap meets the felt, then the nearest tile.
+    if (!raycaster.ray.intersectPlane(felt, hit)) return;
+    const tile = tileAtPoint(hit.x, hit.z, tileCount);
+    if (tile !== null) tapHandler(tile);
   });
 
   function resize(): void {
@@ -155,7 +157,6 @@ function buildTiles(scene: THREE.Scene, count: number): Tile[] {
     });
     // BoxGeometry face order: +x, -x, +y, -y, +z (front, toward the player), -z.
     const mesh = new THREE.Mesh(geometry, [plain, plain, plain, plain, face, plain]);
-    mesh.userData.tile = number;
 
     // Pivot on the tile's bottom front edge, so it falls forward and lands flat on the felt.
     const pivot = new THREE.Group();
