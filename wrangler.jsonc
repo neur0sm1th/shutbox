@@ -1,0 +1,12 @@
+// Phase 1: static assets only (ADR-0002). Table play adds a Worker entry and a Durable Object in phase 2.
+{
+  "name": "shutbox",
+  "compatibility_date": "2026-12-21",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [
+    { "pattern": "shutbox.99credits.games", "custom_domain": true }
+  ]
+}
