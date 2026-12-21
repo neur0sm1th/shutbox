@@ -2,6 +2,8 @@
 
 Dec 21, 2026 · @Matt Mutz
 
+**Status:** Phase 1 shipped on Dec 21, 2026. Amendments 1 to 3, at the end, record what changed from this plan.
+
 ## Summary
 
 Shutbox is a free 3D version of Shut the Box, the dice game that sits on tavern bars across rural Wisconsin, built for phones and hosted at shutbox.99credits.games. It plays solo, pass-and-play, or at a shared table where friends join by scanning a QR code and everyone plays their round at once. Like Moondust Mission, it is a TypeScript web build listed on 99 Credits as an externally hosted game.
@@ -76,3 +78,32 @@ Each phase ships on its own; phase 1 is a complete game.
 ## Open questions
 
 None at this stage.
+
+## Amendments
+
+### Amendment 1: Pass and play, as built (Dec 21, 2026)
+
+Pass and play shipped with a start menu, numbered players, and a way to end a game early.
+
+- **Start menu:** the game opens on a menu with Play solo and Pass and play. Pass and play asks for 2 to 8 players.
+- **Numbered players:** players are Player 1 to Player 8, not named. Typing names on a phone at a bar adds friction; names may return with table play.
+- **Turns:** each player plays one round. Between turns, the card shows that player's score and "Pass to Player N"; after the last player, "See results" opens the standings. This replaces "the phone shows the standings after each" in the Play modes table.
+- **Winning:** low score wins and ties stand. A shut box scores 0, which can be tied but not beaten.
+- **Ending early:** once at least two players have played, "End game" appears between turns. Only players who played are ranked, the results name anyone who didn't play, and Play again continues with just the players who were still there.
+- **Best score:** solo only, since one shared phone can't tell players apart. Each set of rules keeps its own best, so phase 3 house rules won't mix with the defaults.
+
+### Amendment 2: Playing on a phone in a bar (Dec 21, 2026)
+
+Four additions make the game easier to play one handed, in the dark, and in a noisy room.
+
+- **Tap targets:** a tap anywhere in a tile's column of the board selects that tile. On a 390 px wide phone, each target is about 37 by 230 px instead of the tile's own 32 px width. This is how the goal of large tap targets was met.
+- **Leaving mid round:** a Menu button in the corner during play asks before leaving, with Keep playing as the main button, so a mis-tap doesn't throw away a round.
+- **Dice reveal:** the roll is shown only after the 3D dice come to rest, and the buttons hide while they tumble. When the phone asks for reduced motion, the dice appear already settled.
+- **Sound:** every sound is generated in code, with no audio files: a dice rattle timed to the bounces, a wooden clunk for each tile shut, a tick for each tile selected, two low notes when a round ends, and a rising arpeggio for a shut box. A Sound on or off button sits in the corner and is remembered on the phone. Where Safari supports it, the game plays as ambient audio, so it follows the silent switch and doesn't stop music already playing.
+
+### Amendment 3: Delivery (Dec 21, 2026)
+
+Every push to `main` now deploys, after the tests pass.
+
+- **Continuous deployment:** Cloudflare Workers Builds watches the repo. On each push to `main` it runs `npm test && npm run build`, then `npx wrangler deploy`, and a failing test stops the deploy.
+- **Branches:** work in progress goes on a branch, which pushes without deploying, and merging to `main` releases it. `npm run deploy` remains as a manual fallback (see [common commands](../ops/common-commands.md)).
