@@ -22,6 +22,10 @@ npm run types
 | Run tests on save | `npm run test:watch` |
 | Type check and build to `dist/` | `npm run build` |
 | Build, then serve through Wrangler locally | `npm run preview` |
+| Test table play locally (Worker and Durable Objects included) | `npm run preview`, then open http://localhost:8787 |
+| Test table play from a phone on the same Wi-Fi | `npm run build`, then `npx wrangler dev --ip 0.0.0.0`, then open http://(this PC's IP):8787 on the phone |
+
+`npm run dev` serves the game files only, so solo and pass and play work there but tables don't: starting one fails because the Worker isn't running. Use `npm run preview` for tables. To be a second player on the same computer, use another Chrome profile or an incognito window, so each gets its own seat.
 
 ## Deploy
 
