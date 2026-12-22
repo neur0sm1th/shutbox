@@ -41,3 +41,9 @@ The rules engine's tests check every possible case in under a second (ADR-0003),
 - **Test everything through the Durable Object:** closest to production, but slower, and timing cases would need fake timers or real waits.
 - **Mock the Durable Object APIs by hand:** fast, but the mocks drift from how Cloudflare actually behaves, especially storage and alarms.
 - **Only test the pure logic:** leaves the WebSocket, storage, and alarm code untested until production.
+
+## Amendments
+
+### Amendment 1: Package rename (Dec 22, 2026)
+
+Cloudflare renamed the Workers Vitest integration from `@cloudflare/vitest-pool-workers` to `@cloudflare/vitest-plugin` (version 1, August 2026). The old name supports only Vitest 4; this project is on Vitest 5.1.2, which the new package supports (1.13.2: Vitest ^4.1.0 or ^5.0.0). The Durable Object tests use `@cloudflare/vitest-plugin`, configured with its `cloudflareTest()` Vite plugin. The approach in this ADR is unchanged.
