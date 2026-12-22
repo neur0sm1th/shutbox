@@ -1,6 +1,6 @@
 # ADR-0004: Table message protocol
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 - **Related:** PRD-0002 Table play, ADR-0002, ADR-0003
 

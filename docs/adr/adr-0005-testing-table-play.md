@@ -1,6 +1,6 @@
 # ADR-0005: Testing table play
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 - **Related:** PRD-0002 Table play, ADR-0002, ADR-0003, ADR-0004
 

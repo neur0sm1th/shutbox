@@ -2,7 +2,7 @@
 
 Dec 22, 2026 · Matt Mutz
 
-**Status:** Draft. Phase 2 of [PRD-0001](prd-0001-shutbox.md). Architecture in [ADR-0002](../adr/adr-0002-cloudflare-worker-and-durable-object-tables.md); rules in [ADR-0003](../adr/adr-0003-pure-shared-rules-engine.md).
+**Status:** Accepted. Phase 2 of [PRD-0001](prd-0001-shutbox.md). Architecture in [ADR-0002](../adr/adr-0002-cloudflare-worker-and-durable-object-tables.md); rules in [ADR-0003](../adr/adr-0003-pure-shared-rules-engine.md).
 
 ## Summary
 
@@ -75,5 +75,4 @@ The phone never works out what happened; it shows the table's answer. The token 
 
 ## Open questions
 
-- **Message protocol:** the messages between phones and the table (join, start round, roll, shut, end round, snapshot). An ADR, before code.
-- **Testing the table:** Cloudflare's Vitest pool for Workers can run Durable Objects locally, so table logic can be tested like the rules engine. An ADR, before code.
+None at this stage. The message protocol is decided in [ADR-0004](../adr/adr-0004-table-message-protocol.md), and testing in [ADR-0005](../adr/adr-0005-testing-table-play.md).
