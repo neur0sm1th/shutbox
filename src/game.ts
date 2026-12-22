@@ -31,9 +31,10 @@ import {
 import type { Board, TileView } from "./scene/board";
 import { rollSeconds } from "./scene/dice3d";
 import type { ScoreResult, ScoreStore } from "./scores";
+import { isValidCode, normalizeCode } from "./table/codes";
 import type { CardAction, CardView, Hud, HudView } from "./ui/hud";
 
-type Screen = "menu" | "setup" | "play" | "leaving" | "results";
+type Screen = "menu" | "setup" | "play" | "leaving" | "results" | "joinCode";
 
 export class Game {
   private state: RoundState = newRound();
@@ -52,10 +53,21 @@ export class Game {
     private readonly hud: Hud,
     private readonly scores: ScoreStore,
     private readonly sound: Sound,
-  ) {
-    board.onTileTap((tile) => this.toggle(tile));
+    /** Hands off to table play (PRD-0002): a room code to join, or null to start a new table. */
+    private readonly onTable: (code: string | null) => void,
+  ) {}
+
+  /** Shows the menu, for when the game opens or a player comes back from a table. */
+  showMenu(): void {
+    this.match = null;
+    this.screen = "menu";
+    this.joinError = "";
+    this.resetBoard();
     this.render();
   }
+
+  private joinError = "";
+  private joinValue = "";
 
   async roll(count: 1 | 2): Promise<void> {
     if (this.screen !== "play" || this.busy || this.state.over || this.state.roll !== null) return;
@@ -95,15 +107,27 @@ export class Game {
     this.render();
   }
 
-  toggleSound(): void {
-    this.sound.setEnabled(!this.sound.enabled);
-    this.render();
-  }
-
   /** Handles a button on the card over the board: menus, between turns, and results. */
-  onCard(action: CardAction): void {
+  onCard(action: CardAction, value?: string): void {
     if (this.busy) return;
     switch (action) {
+      case "startTable":
+        this.onTable(null);
+        return;
+      case "joinTable":
+        this.screen = "joinCode";
+        this.joinError = "";
+        break;
+      case "joinCode": {
+        const code = normalizeCode(value ?? "");
+        this.joinValue = code;
+        if (!isValidCode(code)) {
+          this.joinError = "Room codes are 4 letters, like KXRB.";
+          break;
+        }
+        this.onTable(code);
+        return;
+      }
       case "solo":
         this.match = null;
         this.startRound();
@@ -180,7 +204,7 @@ export class Game {
     }
   }
 
-  private render(): void {
+  render(): void {
     const tiles = new Map<number, TileView>();
     for (let n = 1; n <= this.state.options.tileCount; n++) {
       tiles.set(n, { open: this.state.openTiles.includes(n), selected: this.selected.has(n) });
@@ -206,6 +230,7 @@ export class Game {
     };
 
     if (this.screen === "menu") return { ...base, card: this.menuCard() };
+    if (this.screen === "joinCode") return { ...base, card: this.joinCard() };
     if (this.screen === "setup") return { ...base, card: this.setupCard() };
     if (this.screen === "results") return { ...base, card: this.resultsCard() };
     if (this.screen === "leaving") return { ...base, turn: "", card: this.leavingCard() };
@@ -239,6 +264,27 @@ export class Game {
       actions: [
         { id: "solo", label: "Play solo" },
         { id: "pass", label: "Pass and play", secondary: true },
+        { id: "startTable", label: "Start a table", secondary: true },
+        { id: "joinTable", label: "Join a table", secondary: true },
+      ],
+    };
+  }
+
+  private joinCard(): CardView {
+    return {
+      title: "Join a table",
+      note: "Type the 4-letter code from the host's phone, or scan their QR code.",
+      input: {
+        label: "Room code",
+        value: this.joinValue,
+        maxLength: 4,
+        placeholder: "KXRB",
+        uppercase: true,
+        error: this.joinError || undefined,
+      },
+      actions: [
+        { id: "joinCode", label: "Join", submit: true },
+        { id: "menu", label: "Back", secondary: true },
       ],
     };
   }
@@ -330,7 +376,7 @@ export class Game {
     return {
       title: winners.length === 1 ? `${winners[0].name} wins!` : "It's a tie!",
       note: outcome + absent,
-      standings: rows.map((row) => ({ name: row.name, score: row.score, winner: row.winner })),
+      rows: rows.map((row) => ({ name: row.name, value: String(row.score), highlight: row.winner })),
       actions: [
         { id: "again", label: "Play again" },
         { id: "menu", label: "Menu", secondary: true },

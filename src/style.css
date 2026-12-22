@@ -239,3 +239,78 @@ button.corner.off {
   color: var(--muted);
   border-style: dashed;
 }
+
+/* Table play (PRD-0002) */
+
+.roster {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.qr {
+  display: flex;
+  justify-content: center;
+  margin: 14px 0 4px;
+}
+
+.qr svg {
+  border-radius: 10px;
+}
+
+.card-lines {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.standings li.dim {
+  opacity: 0.5;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+  text-align: left;
+}
+
+.field-label {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.field-input {
+  min-height: 52px;
+  padding: 0 14px;
+  border: 2px solid rgba(243, 230, 204, 0.4);
+  border-radius: 12px;
+  background: #1b1410;
+  color: var(--ink);
+  font: inherit;
+  font-size: 22px;
+  letter-spacing: 1px;
+}
+
+.field-input:focus {
+  outline: none;
+  border-color: var(--amber);
+}
+
+.field-error {
+  color: #f08a6a;
+  font-size: 14px;
+}
+
+.end-card {
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}

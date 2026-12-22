@@ -1,6 +1,6 @@
-// The controls under the board (whose turn, a message, and the action buttons),
-// plus a card that fades in over the board for menus, the end of a round, and results.
-// The dice themselves are 3D, on the board.
+// The controls under the board (whose turn, the other players, a message, and the
+// action buttons), plus a card that fades in over the board for menus, the end of a
+// round, results, and tables. The dice themselves are 3D, on the board.
 
 export type CardAction =
   | "solo"
@@ -14,21 +14,49 @@ export type CardAction =
   | "again"
   | "leave"
   | "resume"
-  | "menu";
+  | "menu"
+  // Table play (PRD-0002)
+  | "startTable"
+  | "joinTable"
+  | "joinCode"
+  | "name"
+  | "startRound"
+  | "endRound"
+  | "leaveAsk"
+  | "leaveTable"
+  | "back"
+  | "retry"
+  | "reload";
+
+export interface CardRow {
+  name: string;
+  value: string;
+  highlight?: boolean;
+  dim?: boolean;
+}
 
 export interface CardView {
   title: string;
   score?: number;
   note?: string;
   best?: { text: string; highlight: boolean };
-  standings?: { name: string; score: number; winner: boolean }[];
+  /** Standings, or players with their wins. */
+  rows?: CardRow[];
+  /** Short plain lines, such as who's still playing. */
+  lines?: string[];
+  /** An SVG string, such as the table's QR code. */
+  qr?: string;
+  /** A text box; buttons marked `submit` send its value, and so does Enter. */
+  input?: { label: string; value: string; maxLength: number; placeholder?: string; uppercase?: boolean; error?: string };
   stepper?: { label: string; value: number; canDecrease: boolean; canIncrease: boolean };
-  actions: { id: CardAction; label: string; secondary?: boolean }[];
+  actions: { id: CardAction; label: string; secondary?: boolean; submit?: boolean }[];
 }
 
 export interface HudView {
-  /** Whose turn it is in pass and play; empty in solo play. */
+  /** A short label above the message: whose turn it is, or which table this is. */
   turn: string;
+  /** Other players at a table, one short line each; empty otherwise. */
+  roster?: string[];
   message: string;
   detail: string;
   /** True while the dice are tumbling: every button hides until they land. */
@@ -47,7 +75,7 @@ export interface HudView {
 export interface HudHandlers {
   onRoll(count: 1 | 2): void;
   onShut(): void;
-  onCard(action: CardAction): void;
+  onCard(action: CardAction, value?: string): void;
   onToggleSound(): void;
 }
 
@@ -58,6 +86,7 @@ export interface Hud {
 export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
   const panel = element("div", "hud");
   const turn = element("p", "turn");
+  const roster = element("ul", "roster");
   const message = element("p", "message");
   const detail = element("p", "detail");
   const actions = element("div", "actions");
@@ -65,7 +94,7 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
   const rollOne = button("Roll one die", () => handlers.onRoll(1), "secondary");
   const shut = button("Shut", () => handlers.onShut());
   actions.append(rollTwo, rollOne, shut);
-  panel.append(turn, message, detail, actions);
+  panel.append(turn, roster, message, detail, actions);
 
   const leave = button("Menu", () => handlers.onCard("leave"), "corner");
   const sound = button("", () => handlers.onToggleSound(), "corner right");
@@ -76,9 +105,14 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
 
   root.append(panel, leave, sound, overlay);
 
+  // Rebuilding the card on every update would lose what's being typed, so a card
+  // with a text box is only rebuilt when its content changes.
+  let lastCard = "";
+
   return {
     update(view) {
       turn.textContent = view.turn;
+      roster.replaceChildren(...(view.roster ?? []).map((line) => text("li", "", line)));
       message.textContent = view.message;
       detail.textContent = view.detail;
 
@@ -93,12 +127,18 @@ export function createHud(root: HTMLElement, handlers: HudHandlers): Hud {
       sound.classList.toggle("off", !view.soundOn);
 
       overlay.classList.toggle("visible", view.card !== null);
-      if (view.card) renderCard(card, view.card, handlers.onCard);
+      if (view.card) {
+        const key = JSON.stringify(view.card);
+        if (key !== lastCard || !view.card.input) renderCard(card, view.card, handlers.onCard);
+        lastCard = key;
+      } else {
+        lastCard = "";
+      }
     },
   };
 }
 
-function renderCard(card: HTMLElement, view: CardView, onAction: (action: CardAction) => void): void {
+function renderCard(card: HTMLElement, view: CardView, onAction: (action: CardAction, value?: string) => void): void {
   card.replaceChildren(text("h2", "end-title", view.title));
   if (view.score !== undefined) card.append(text("p", "end-score", `Score: ${view.score}`));
   if (view.note) card.append(text("p", "end-note", view.note));
@@ -108,14 +148,46 @@ function renderCard(card: HTMLElement, view: CardView, onAction: (action: CardAc
     card.append(best);
   }
 
-  if (view.standings) {
+  if (view.qr) {
+    const qr = element("div", "qr");
+    qr.innerHTML = view.qr; // Generated locally by src/ui/qr.ts, never from the network.
+    card.append(qr);
+  }
+
+  if (view.rows) {
     const list = element("ol", "standings");
-    for (const row of view.standings) {
-      const item = element("li", row.winner ? "winner" : "");
-      item.append(text("span", "name", row.name), text("span", "points", String(row.score)));
+    for (const row of view.rows) {
+      const item = element("li", [row.highlight ? "winner" : "", row.dim ? "dim" : ""].filter(Boolean).join(" "));
+      item.append(text("span", "name", row.name), text("span", "points", row.value));
       list.append(item);
     }
     card.append(list);
+  }
+
+  if (view.lines && view.lines.length > 0) {
+    const list = element("ul", "card-lines");
+    for (const line of view.lines) list.append(text("li", "", line));
+    card.append(list);
+  }
+
+  let input: HTMLInputElement | null = null;
+  if (view.input) {
+    const field = element("label", "field");
+    field.append(text("span", "field-label", view.input.label));
+    input = element("input", "field-input");
+    input.value = view.input.value;
+    input.maxLength = view.input.maxLength;
+    input.placeholder = view.input.placeholder ?? "";
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    if (view.input.uppercase) {
+      input.autocapitalize = "characters";
+      input.addEventListener("input", () => (input!.value = input!.value.toUpperCase()));
+    }
+    field.append(input);
+    if (view.input.error) field.append(text("span", "field-error", view.input.error));
+    card.append(field);
+    setTimeout(() => input?.focus(), 50);
   }
 
   if (view.stepper) {
@@ -134,8 +206,16 @@ function renderCard(card: HTMLElement, view: CardView, onAction: (action: CardAc
   }
 
   const actions = element("div", "card-actions");
+  const submit = view.actions.find((a) => a.submit);
   for (const action of view.actions) {
-    actions.append(button(action.label, () => onAction(action.id), action.secondary ? "secondary" : "primary"));
+    actions.append(
+      button(action.label, () => onAction(action.id, action.submit ? input?.value : undefined), action.secondary ? "secondary" : "primary"),
+    );
+  }
+  if (input && submit) {
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") onAction(submit.id, input!.value);
+    });
   }
   card.append(actions);
 }

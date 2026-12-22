@@ -13,6 +13,7 @@
     "types": "wrangler types"
   },
   "dependencies": {
+    "qrcode-generator": "^2.0.4",
     "three": "^0.188.0"
   },
   "devDependencies": {
