@@ -54,6 +54,10 @@ const table: TableGame = new TableGame({
     local.showMenu();
   },
   reload: () => window.location.reload(),
+  // Phones get the share sheet (Messages, AirDrop, Copy); computers just copy.
+  canShare: typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches,
+  share: (data) => navigator.share(data),
+  copy: (text) => navigator.clipboard.writeText(text),
 });
 
 board.onTileTap((tile) => active.toggle(tile));

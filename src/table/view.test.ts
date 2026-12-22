@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PlayerView, TableSnapshot } from "./table";
-import { hostName, others, resultsTitle, rosterLine, winsLine } from "./view";
+import { hostName, inviteLink, inviteText, others, resultsTitle, rosterLine, winsLine } from "./view";
 
 const player = (over: Partial<PlayerView>): PlayerView => ({
   id: 1,
@@ -24,6 +24,13 @@ const table = (over: Partial<TableSnapshot>): TableSnapshot => ({
   standings: null,
   yourRound: null,
   ...over,
+});
+
+describe("invites", () => {
+  it("link straight to the table, with the code in the message", () => {
+    expect(inviteLink("https://shutbox.99credits.games", "KCBK")).toBe("https://shutbox.99credits.games/t/KCBK");
+    expect(inviteText("KCBK")).toBe("Join my Shutbox table (code KCBK):");
+  });
 });
 
 describe("rosterLine", () => {

@@ -23,6 +23,7 @@ export type CardAction =
   | "startRound"
   | "endRound"
   | "leaveAsk"
+  | "shareLink"
   | "leaveTable"
   | "back"
   | "retry"

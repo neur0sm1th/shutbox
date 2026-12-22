@@ -2,6 +2,16 @@
 // title, and the wins tally. Pure, so the wording is easy to test.
 import type { PlayerView, TableSnapshot } from "./table";
 
+/** The link a QR code opens, for sharing a table by text message. */
+export function inviteLink(origin: string, code: string): string {
+  return `${origin}/t/${code}`;
+}
+
+/** What goes with the link in a text message or share sheet. */
+export function inviteText(code: string): string {
+  return `Join my Shutbox table (code ${code}):`;
+}
+
 export function rosterLine(p: PlayerView): string {
   switch (p.status) {
     case "playing":

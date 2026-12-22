@@ -11,7 +11,7 @@ import type { Board, TileView } from "./scene/board";
 import { rollSeconds } from "./scene/dice3d";
 import type { ServerMessage } from "./table/protocol";
 import { NAME_LIMIT, normalizeName, type TableSnapshot } from "./table/table";
-import { hostName, me, others, resultsTitle, rosterLine, winsLine } from "./table/view";
+import { hostName, inviteLink, inviteText, me, others, resultsTitle, rosterLine, winsLine } from "./table/view";
 import type { CardAction, CardView, Hud, HudView } from "./ui/hud";
 import { qrSvg } from "./ui/qr";
 
@@ -32,7 +32,14 @@ export interface TableDeps {
   onExit(): void;
   reload(): void;
   createTable?: () => Promise<CreateResult>;
+  /** True on phones with a share sheet: the invite button shares instead of copying. */
+  canShare: boolean;
+  share(data: { title: string; text: string; url: string }): Promise<void>;
+  copy(text: string): Promise<void>;
 }
+
+/** How long "Link copied." stays on the card. */
+const LINK_NOTE_MS = 3000;
 
 export class TableGame {
   private code = "";
@@ -48,6 +55,9 @@ export class TableGame {
   private tossing = false;
   /** The round as the board shows it, which lags behind the table during a toss. */
   private shown: RoundState | null = null;
+  /** A short note after copying the invite link, such as "Link copied." */
+  private linkNote = "";
+  private linkTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly deps: TableDeps) {}
 
@@ -134,6 +144,9 @@ export class TableGame {
       case "back":
         this.connection?.sayHello();
         return;
+      case "shareLink":
+        void this.shareLink();
+        return;
       case "leave":
       case "leaveAsk":
         if (this.screen === "live") this.screen = "leaving";
@@ -168,6 +181,39 @@ export class TableGame {
     }
     this.deps.board.update(tiles);
     this.deps.hud.update(this.view());
+  }
+
+  /** Opens the share sheet on a phone, or copies the link elsewhere (or when sharing isn't possible). */
+  private async shareLink(): Promise<void> {
+    const url = inviteLink(this.deps.location.origin, this.code);
+    if (this.deps.canShare) {
+      try {
+        await this.deps.share({ title: "Shutbox", text: inviteText(this.code), url });
+        return;
+      } catch (error) {
+        if ((error as { name?: string })?.name === "AbortError") return; // The player closed the share sheet.
+      }
+    }
+    try {
+      await this.deps.copy(url);
+      this.showLinkNote("Link copied. Paste it into a text.");
+    } catch {
+      this.showLinkNote(`Couldn't copy the link. The code is ${this.code}.`);
+    }
+  }
+
+  private showLinkNote(text: string): void {
+    this.linkNote = text;
+    if (this.linkTimer) clearTimeout(this.linkTimer);
+    this.linkTimer = setTimeout(() => {
+      this.linkNote = "";
+      this.render();
+    }, LINK_NOTE_MS);
+    this.render();
+  }
+
+  private linkAction(): CardView["actions"][number] {
+    return { id: "shareLink", label: this.deps.canShare ? "Share link" : "Copy link", secondary: true };
   }
 
   // ---- Connection ----
@@ -446,9 +492,11 @@ export class TableGame {
       note: t.isHost
         ? "Have everyone scan this, or type the code at shutbox.99credits.games. Start when everyone's in."
         : `Waiting for ${hostName(t) ?? "the host"} to start.`,
-      qr: t.isHost ? qrSvg(`${this.deps.location.origin}/t/${t.code}`) : undefined,
+      qr: t.isHost ? qrSvg(inviteLink(this.deps.location.origin, t.code)) : undefined,
+      best: this.linkNote ? { text: this.linkNote, highlight: true } : undefined,
       rows: this.seatedRows(t),
-      actions: [...(t.isHost ? [{ id: "startRound" as const, label: "Start round" }] : []), LEAVE],
+      // Anyone at the table can invite someone; the host also starts the round.
+      actions: [...(t.isHost ? [{ id: "startRound" as const, label: "Start round" }] : []), this.linkAction(), LEAVE],
     };
   }
 
@@ -463,8 +511,9 @@ export class TableGame {
         highlight: s.winner,
         dim: s.left,
       })),
-      qr: t.isHost ? qrSvg(`${this.deps.location.origin}/t/${t.code}`, 120) : undefined,
-      actions: [...(t.isHost ? [{ id: "startRound" as const, label: "Next round" }] : []), LEAVE],
+      qr: t.isHost ? qrSvg(inviteLink(this.deps.location.origin, t.code), 120) : undefined,
+      best: this.linkNote ? { text: this.linkNote, highlight: true } : undefined,
+      actions: [...(t.isHost ? [{ id: "startRound" as const, label: "Next round" }, this.linkAction()] : []), LEAVE],
     };
   }
 }
