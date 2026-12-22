@@ -6,15 +6,19 @@ Run from `C:\code\shutbox` in PowerShell.
 
 ```powershell
 npm install three
-npm install -D typescript vite vitest wrangler @types/three
+npm install -D typescript vite vitest wrangler @types/three @cloudflare/vitest-plugin
+npm run types
 ```
+
+`npm run types` (`wrangler types`) writes `worker-configuration.d.ts`, the Worker's bindings and runtime types. Run it again after any change to `wrangler.jsonc`, and commit the result.
 
 ## Inner loop
 
 | Task | Command |
 | --- | --- |
 | Dev server (hot reload) | `npm run dev` |
-| Run tests once | `npm test` |
+| Run all tests once (game and Worker) | `npm test` |
+| Run only the Worker and Durable Object tests | `npx vitest run --project worker` |
 | Run tests on save | `npm run test:watch` |
 | Type check and build to `dist/` | `npm run build` |
 | Build, then serve through Wrangler locally | `npm run preview` |

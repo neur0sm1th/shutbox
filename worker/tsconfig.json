@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022"],
+    "types": ["@cloudflare/vitest-plugin/types"],
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": [
+    "../worker-configuration.d.ts",
+    "./**/*.ts",
+    "../src/table/*.ts",
+    "../src/rules/*.ts",
+    "../src/dice.ts"
+  ],
+  "exclude": ["../src/**/*.test.ts"]
+}

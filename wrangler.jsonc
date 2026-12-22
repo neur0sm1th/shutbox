@@ -1,12 +1,22 @@
-// Phase 1: static assets only (ADR-0002). Table play adds a Worker entry and a Durable Object in phase 2.
+// Shutbox: static game files, plus table play (PRD-0002) on a Worker with one
+// Durable Object per table (ADR-0002). Only /api/* reaches the Worker's code;
+// everything else is served straight from the built files in dist/.
 {
   "name": "shutbox",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-21",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
   },
-  "routes": [
-    { "pattern": "shutbox.99credits.games", "custom_domain": true }
-  ]
+  "durable_objects": {
+    "bindings": [{ "name": "TABLES", "class_name": "TableObject" }]
+  },
+  // SQLite-backed, the only kind the Workers Free plan allows (ADR-0002 Amendment 1).
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TableObject"] }],
+  // Slows down guessing room codes (PRD-0002): counted per visitor, per location, per minute.
+  "ratelimits": [{ "name": "JOIN_LIMITER", "namespace_id": "2101", "simple": { "limit": 30, "period": 60 } }],
+  "routes": [{ "pattern": "shutbox.99credits.games", "custom_domain": true }]
 }
