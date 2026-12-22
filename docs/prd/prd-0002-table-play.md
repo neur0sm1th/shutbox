@@ -53,6 +53,7 @@ The phone never works out what happened; it shows the table's answer. The token 
 - **Leaving:** the corner Menu asks "Leave this table?", with Keep playing as the main button, as in phase 1. Leaving is immediate and final. A player who leaves during a round is listed as not finished for it. Their seat is released: they drop off later rounds, their name becomes available, and the phone forgets its seat token, so reopening the link joins them as a new player. Their past wins stay in the tally, marked as left.
 - **Leaving vs. dropping:** a phone that locks or loses its connection keeps its seat (see Coming back). Only tapping Leave gives a seat up.
 - **Away:** a player who joins and then pockets their phone shouldn't stall the table. A player whose phone isn't connected when a round starts sits that round out as away. A player who is connected but doesn't finish two rounds in a row is marked away from then on. The table doesn't wait for away players, and lists them dimmed at the bottom. Opening the phone or tapping anything brings them back for the next round, with their seat and past wins kept. No one has to remove them.
+- **Host handoff:** a host who taps Leave hands the host role at once to the player who has been seated longest. A host whose phone drops keeps the role for a minute, then hands it off the same way. A returning host rejoins as a regular player.
 
 ## What players see
 
@@ -74,6 +75,5 @@ The phone never works out what happened; it shows the table's answer. The token 
 
 ## Open questions
 
-- **Host leaves:** who can start the next round when the host is gone? Suggested: a host who taps Leave hands the role at once to the player who has been seated longest; a host whose phone drops keeps the role for a minute, then hands it off the same way.
 - **Message protocol:** the messages between phones and the table (join, start round, roll, shut, end round, snapshot). An ADR, before code.
 - **Testing the table:** Cloudflare's Vitest pool for Workers can run Durable Objects locally, so table logic can be tested like the rules engine. An ADR, before code.
