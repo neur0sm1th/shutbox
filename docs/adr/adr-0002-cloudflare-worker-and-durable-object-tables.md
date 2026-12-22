@@ -34,3 +34,9 @@ Moondust Mission and the Controller Playground already run as Cloudflare Workers
 - **ASP.NET Core SignalR on the VPS:** familiar, but it puts a phone game on the server that runs Encore, Verdex, VinFile, and 99 Credits, and adds one more thing to watch.
 - **Peer to peer over WebRTC:** no server needed, but one player's phone would host the table, could fake rolls, and would drop everyone if it left.
 - **Workers KV with polling:** eventually consistent, too slow for live play, and wasteful.
+
+## Amendments
+
+### Amendment 1: Plan check (Dec 22, 2026)
+
+SQLite-backed Durable Objects are available on the Workers Free plan (since April 2025), and table play fits well inside its limits: 100,000 requests and 13,000 GB-s per day, plus 5 GB of storage. Expected use is under 1,000 requests a day. Exceeding a free limit fails rather than bills, so the worst case is table play pausing until the next day. The SQLite backend this ADR chose is the only kind the Free plan allows.
