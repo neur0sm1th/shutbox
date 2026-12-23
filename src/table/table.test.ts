@@ -310,6 +310,22 @@ describe("host handoff and timers", () => {
     expect(tick(state, T0 + HOST_GRACE_MS * 2).hostId).toBe(1);
   });
 
+  it("doesn't wake for a handoff when nobody connected could take the role", () => {
+    // A host alone at the table, and a host whose players have all dropped too.
+    for (const state of [disconnect(tableWith("Dave"), 1, T0), disconnect(disconnect(tableWith("Dave", "Sue"), 2, T0), 1, T0)]) {
+      const later = tick(state, T0 + HOST_GRACE_MS * 2);
+      expect(nextAlarm(later)).toBe(later.lastActivity + CLOSE_AFTER_MS);
+    }
+  });
+
+  it("wakes for the handoff once someone who could take the role connects", () => {
+    let state = disconnect(disconnect(tableWith("Dave", "Sue"), 2, T0), 1, T0 + 1);
+    const back = resume(state, "token-2", T0 + HOST_GRACE_MS * 2);
+    if (!back.ok) throw new Error();
+    expect(nextAlarm(back.state)).toBe(T0 + 1 + HOST_GRACE_MS);
+    expect(tick(back.state, T0 + HOST_GRACE_MS * 2).hostId).toBe(2);
+  });
+
   it("closes the table 2 hours after its last activity", () => {
     const state = tableWith("Dave");
     expect(nextAlarm(state)).toBe(state.lastActivity + CLOSE_AFTER_MS);

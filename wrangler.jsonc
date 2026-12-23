@@ -18,5 +18,7 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TableObject"] }],
   // Slows down guessing room codes (PRD-0002): counted per visitor, per location, per minute.
   "ratelimits": [{ "name": "JOIN_LIMITER", "namespace_id": "2101", "simple": { "limit": 30, "period": 60 } }],
-  "routes": [{ "pattern": "shutbox.99credits.games", "custom_domain": true }]
+  "routes": [{ "pattern": "shutbox.99credits.games", "custom_domain": true }],
+  // Workers Logs: errors, exceptions, and each request or alarm, searchable in the dashboard.
+  "observability": { "enabled": true }
 }

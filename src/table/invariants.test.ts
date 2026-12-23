@@ -8,7 +8,9 @@ import {
   applyIntent,
   createTable,
   disconnect,
+  isClosed,
   join,
+  nextAlarm,
   resume,
   snapshot,
   tick,
@@ -117,6 +119,8 @@ function play(seed: number): void {
     } else if (action < 0.4) {
       now += HOST_GRACE_MS;
       state = tick(state, now);
+      // What the alarm does: a past-due next alarm would fire again at once, over and over.
+      ensure(isClosed(state, now) || nextAlarm(state) > now, `seed ${seed}, step ${step}`, "after a tick, the next alarm is in the future");
     } else {
       // A random seated player makes a move, sometimes an illegal one, which must change nothing.
       const p = pick(seated);

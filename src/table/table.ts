@@ -310,11 +310,16 @@ export function isClosed(state: TableState, now: number): boolean {
   return now - state.lastActivity >= CLOSE_AFTER_MS;
 }
 
-/** When the table next needs waking: to close it, or to hand off a dropped host's role. */
+/**
+ * When the table next needs waking: to close it, or to hand off a dropped host's role.
+ * The handoff only counts while someone connected could take the role. Otherwise the
+ * handoff time stays in the past, and the alarm would fire again and again until the
+ * table closes. When a player connects later, saving the table sets the alarm again.
+ */
 export function nextAlarm(state: TableState): number {
   const close = state.lastActivity + CLOSE_AFTER_MS;
   const host = state.hostId === null ? undefined : find(state, state.hostId);
-  if (host && !host.connected && host.disconnectedAt !== null) {
+  if (host && !host.connected && host.disconnectedAt !== null && successor(state, host.id, true) !== null) {
     return Math.min(close, host.disconnectedAt + HOST_GRACE_MS);
   }
   return close;
